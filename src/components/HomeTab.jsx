@@ -1,4 +1,25 @@
+import {
+  Wallet,
+  Factory,
+  Users,
+  Banknote,
+  Scale,
+  ShoppingCart,
+  Truck,
+  TrendingUp,
+  ReceiptText,
+  CircleDollarSign,
+  Percent,
+  HandCoins,
+  CreditCard,
+  UserX,
+  AlertTriangle,
+  CalendarClock,
+  AlertOctagon,
+  Bell,
+} from 'lucide-react'
 import KeyPoint from './KeyPoint.jsx'
+import SectionTitle from './SectionTitle.jsx'
 import Segmented from './Segmented.jsx'
 import { range, PERIODS } from '../calc.js'
 import { N, addDays, fm, sum } from '../data.js'
@@ -29,40 +50,45 @@ export default function HomeTab({ D, C, per, setPer }) {
 
   const hint =
     !D.items.length || !D.custs.length ? (
-      <div className="card">
-        للبدء: من «المزيد» أضف الأصناف ثم العملاء ثم الأسعار، وأدخل الأرصدة الافتتاحية من «المزيد ← إعدادات».
+      <div className="card hint">
+        <span className="ic y">
+          <AlertTriangle size={16} />
+        </span>
+        <span>
+          للبدء: من «المزيد» أضف الأصناف ثم العملاء ثم الأسعار، وأدخل الأرصدة الافتتاحية من «المزيد ← إعدادات».
+        </span>
       </div>
     ) : null
 
   return (
     <>
       {hint}
-      <h2>الأرصدة الآن</h2>
+      <SectionTitle icon={Wallet}>الأرصدة الآن</SectionTitle>
       <div className="grid">
-        <KeyPoint label="مديونيتي للمصنع" value={fm(C.fBal)} cls={C.fBal > 0 ? 'r' : ''} />
-        <KeyPoint label="مستحقاتي لدى العملاء" value={fm(rec)} />
-        <KeyPoint label="النقدية المتاحة" value={fm(cash)} />
-        <KeyPoint label="صافي المركز" value={fm(cash + rec - C.fBal)} cls="g" />
+        <KeyPoint icon={Factory} tint="r" label="مديونيتي للمصنع" value={fm(C.fBal)} cls={C.fBal > 0 ? 'r' : ''} />
+        <KeyPoint icon={Users} tint="b" label="مستحقاتي لدى العملاء" value={fm(rec)} />
+        <KeyPoint icon={Banknote} tint="g" label="النقدية المتاحة" value={fm(cash)} />
+        <KeyPoint icon={Scale} tint="g" label="صافي المركز" value={fm(cash + rec - C.fBal)} cls="g" />
       </div>
-      <h2>حركة الفترة</h2>
+      <SectionTitle icon={TrendingUp}>حركة الفترة</SectionTitle>
       <Segmented items={PERS} value={per} onPick={setPer} />
       <div className="grid">
-        <KeyPoint label="المبيعات" value={fm(sales)} />
-        <KeyPoint label="المشتريات" value={fm(cost)} />
-        <KeyPoint label="إجمالي الربح" value={fm(gross)} />
-        <KeyPoint label="المصروفات" value={fm(ex)} />
-        <KeyPoint label="صافي الربح" value={fm(gross - ex)} cls={gross - ex >= 0 ? 'g' : 'r'} />
-        <KeyPoint label="هامش الربح" value={sales - ca ? fm(((gross - ex) / (sales - ca)) * 100) + '%' : '-'} />
-        <KeyPoint label="التحصيلات" value={fm(col)} />
-        <KeyPoint label="مدفوعات المصنع" value={fm(pf)} />
+        <KeyPoint icon={ShoppingCart} tint="b" label="المبيعات" value={fm(sales)} />
+        <KeyPoint icon={Truck} tint="y" label="المشتريات" value={fm(cost)} />
+        <KeyPoint icon={TrendingUp} tint="g" label="إجمالي الربح" value={fm(gross)} />
+        <KeyPoint icon={ReceiptText} tint="r" label="المصروفات" value={fm(ex)} />
+        <KeyPoint icon={CircleDollarSign} tint="g" label="صافي الربح" value={fm(gross - ex)} cls={gross - ex >= 0 ? 'g' : 'r'} />
+        <KeyPoint icon={Percent} tint="b" label="هامش الربح" value={sales - ca ? fm(((gross - ex) / (sales - ca)) * 100) + '%' : '-'} />
+        <KeyPoint icon={HandCoins} tint="g" label="التحصيلات" value={fm(col)} />
+        <KeyPoint icon={CreditCard} tint="y" label="مدفوعات المصنع" value={fm(pf)} />
       </div>
-      <h2>تنبيهات</h2>
+      <SectionTitle icon={Bell}>تنبيهات</SectionTitle>
       <div className="grid">
-        <KeyPoint label="عملاء متأخرون" value={late.length} cls={late.length ? 'r' : ''} />
-        <KeyPoint label="مبلغ متأخر" value={fm(sum(late, 'over'))} cls={late.length ? 'r' : ''} />
-        <KeyPoint label="مستحق من عملاء خلال 7 أيام" value={fm(dueC)} />
-        <KeyPoint label="مستحق للمصنع خلال 7 أيام" value={fm(dueF)} />
-        <KeyPoint label="متأخر للمصنع" value={fm(ovF)} cls={ovF ? 'r' : ''} />
+        <KeyPoint icon={UserX} tint="r" label="عملاء متأخرون" value={late.length} cls={late.length ? 'r' : ''} />
+        <KeyPoint icon={AlertTriangle} tint="r" label="مبلغ متأخر" value={fm(sum(late, 'over'))} cls={late.length ? 'r' : ''} />
+        <KeyPoint icon={CalendarClock} tint="b" label="مستحق من عملاء خلال 7 أيام" value={fm(dueC)} />
+        <KeyPoint icon={CalendarClock} tint="y" label="مستحق للمصنع خلال 7 أيام" value={fm(dueF)} />
+        <KeyPoint icon={AlertOctagon} tint="r" label="متأخر للمصنع" value={fm(ovF)} cls={ovF ? 'r' : ''} />
       </div>
       {late.length ? (
         <div className="card">

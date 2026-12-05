@@ -1,0 +1,13 @@
+name = "supply-api"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "supply-app-db"
+database_id = "d95061b3-94f4-46e1-a7d8-4a90b57ef1f2"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "5bde71d66c354e3e9b100526e41d7013"

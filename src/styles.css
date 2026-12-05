@@ -21,3 +21,34 @@ button.d{background:transparent;color:var(--r);padding:4px 8px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;border-radius:0;background:transparent;padding:12px 2px;font-size:13px}nav .on{color:var(--p);font-weight:bold}
 small{color:var(--m)}
+
+/* ==== لمسة بصرية: أيقونات ملوّنة وظلال خفيفة، نفس التخطيط ==== */
+:root{--sh:0 1px 2px rgba(16,24,40,.05),0 2px 6px rgba(16,24,40,.04)}
+.card{box-shadow:var(--sh)}
+.k{display:flex;align-items:center;gap:10px;box-shadow:var(--sh);padding:10px}
+.k .kv{min-width:0;flex:1}
+.k span{display:block;color:var(--m);font-size:12px;line-height:1.35}
+.k b{font-size:17px;line-height:1.25;display:block}
+.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;background:rgba(31,111,235,.10);color:var(--p)}
+.ic.sm{width:26px;height:26px;border-radius:9px}
+.ic.g{background:rgba(26,127,55,.12);color:var(--g)}
+.ic.r{background:rgba(207,34,46,.11);color:var(--r)}
+.ic.y{background:rgba(191,135,0,.14);color:#9a6700}
+.ic.m{background:rgba(107,114,128,.14);color:var(--m)}
+h2{display:flex;align-items:center;gap:8px;margin:14px 0 6px}
+.card.hint{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--m)}
+.status{display:flex;align-items:center;gap:6px;justify-content:flex-start;color:var(--m);font-size:12px;padding:2px 2px 6px}
+.status .g{color:var(--g)}.status .y{color:#9a6700}.status .b{color:var(--p)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px}
+nav button span{font-size:12px}
+nav .on{color:var(--p)}
+.seg button{display:flex;align-items:center;gap:5px;padding:8px 12px;border:1px solid var(--b);background:var(--c)}
+.seg .on{border-color:var(--p)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .ic{background:rgba(88,166,255,.16)}
+  :root:not([data-theme="light"]) .ic.g{background:rgba(63,185,80,.16)}
+  :root:not([data-theme="light"]) .ic.r{background:rgba(255,123,114,.16)}
+  :root:not([data-theme="light"]) .ic.y{background:rgba(210,153,34,.18);color:#d29922}
+  :root:not([data-theme="light"]) .status .y{color:#d29922}
+}

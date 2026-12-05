@@ -1,7 +1,10 @@
-import { useState } from 'react'
-import { loadData, saveData } from './data.js'
+import { useEffect, useRef, useState } from 'react'
+import { CheckCircle, CloudUpload, CloudOff, Loader2 } from 'lucide-react'
+import { K, loadData, saveData } from './data.js'
 import { calc } from './calc.js'
 import { buildRow } from './forms.js'
+import { getWorkspace, putWorkspace } from './api.js'
+import { downloadExcel } from './export.js'
 import BottomNav from './components/BottomNav.jsx'
 import HomeTab from './components/HomeTab.jsx'
 import LinesTab from './components/LinesTab.jsx'
@@ -9,8 +12,35 @@ import PaysTab from './components/PaysTab.jsx'
 import CustomersTab from './components/CustomersTab.jsx'
 import MoreTab from './components/MoreTab.jsx'
 
+const REV = K + '_rev'
+const DIRTY = K + '_dirty'
+
+const readRev = () => Number(localStorage.getItem(REV)) || 0
+const isDirty = () => localStorage.getItem(DIRTY) === '1'
+const markDirty = () => localStorage.setItem(DIRTY, '1')
+const clearDirty = () => localStorage.removeItem(DIRTY)
+
+function Status({ status, at }) {
+  const map = {
+    loading: [Loader2, 'جارٍ التحميل من السحابة…', 'b'],
+    saving: [CloudUpload, 'جارٍ الحفظ على السحابة…', 'b'],
+    synced: [CheckCircle, 'محفوظ على السحابة' + (at ? ' · ' + at : ''), 'g'],
+    offline: [CloudOff, 'غير متصل — محفوظ على هذا الجهاز', 'y'],
+  }
+  const [Icon, text, tint] = map[status] || map.loading
+  return (
+    <div className="status">
+      <Icon size={14} strokeWidth={2.2} className={tint} />
+      <span>{text}</span>
+    </div>
+  )
+}
+
 export default function App() {
   const [D, setD] = useState(loadData)
+  const [rev, setRev] = useState(readRev)
+  const [status, setStatus] = useState('loading')
+  const [at, setAt] = useState('')
   const [tab, setTab] = useState('home')
   const [sub, setSub] = useState('adjs')
   const [per, setPer] = useState('الشهر')
@@ -18,11 +48,100 @@ export default function App() {
   const [op, setOp] = useState(null)
   const [bak, setBak] = useState('')
   const [epoch, setEpoch] = useState(0)
+  const [busy, setBusy] = useState(false)
+
+  const latest = useRef({ D, rev })
+  latest.current = { D, rev }
+  const timer = useRef(null)
+  const alive = useRef(true)
+
+  const stamp = () => {
+    const d = new Date()
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+  }
+
+  const flush = async () => {
+    if (!isDirty()) return
+    const cur = latest.current
+    setStatus('saving')
+    try {
+      let res = await putWorkspace(cur.D, cur.rev)
+      if (res.conflict) res = await putWorkspace(cur.D, res.rev)
+      if (res.conflict) {
+        setD(res.doc)
+        saveData(res.doc)
+        setRev(res.rev)
+        localStorage.setItem(REV, res.rev)
+        clearDirty()
+        setStatus('synced')
+        setAt(stamp())
+        return
+      }
+      setRev(res.rev)
+      localStorage.setItem(REV, res.rev)
+      clearDirty()
+      setStatus('synced')
+      setAt(stamp())
+    } catch (e) {
+      if (alive.current) setStatus('offline')
+    }
+  }
+
+  const schedule = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(flush, 700)
+  }
 
   const commit = (next) => {
     setD(next)
     saveData(next)
+    markDirty()
+    setStatus('saving')
+    schedule()
   }
+
+  useEffect(() => {
+    alive.current = true
+    const load = async () => {
+      try {
+        const r = await getWorkspace()
+        if (!alive.current) return
+        if (isDirty()) {
+          await flush()
+        } else if (r.exists === false) {
+          setStatus('synced')
+        } else {
+          setD(r.doc)
+          saveData(r.doc)
+          setRev(r.rev)
+          localStorage.setItem(REV, r.rev)
+          setStatus('synced')
+          setAt(stamp())
+        }
+      } catch (e) {
+        if (alive.current) setStatus('offline')
+      }
+    }
+    load()
+    const on = () => {
+      if (isDirty()) flush()
+      else setStatus('synced')
+    }
+    const off = () => setStatus('offline')
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    const iv = setInterval(() => {
+      if (isDirty() && navigator.onLine !== false) flush()
+    }, 20000)
+    return () => {
+      alive.current = false
+      clearInterval(iv)
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+      clearTimeout(timer.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const submit = (kind, vals) => {
     const res = buildRow(D, kind, vals)
@@ -53,8 +172,7 @@ export default function App() {
     try {
       const o = JSON.parse(text)
       if (!o.f || !o.lines) throw 0
-      setD(o)
-      saveData(o)
+      commit(o)
       setPend(null)
       setBak('')
       setEpoch((e) => e + 1)
@@ -62,6 +180,23 @@ export default function App() {
     } catch (_) {
       setPend(null)
       return 'النص غير صالح'
+    }
+  }
+
+  const exportExcel = async () => {
+    setBusy(true)
+    try {
+      let doc = D
+      try {
+        const r = await getWorkspace()
+        if (r && r.doc) doc = r.doc
+      } catch (e) {}
+      await downloadExcel(doc)
+      return ''
+    } catch (e) {
+      return 'تعذر تجهيز الملف'
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -99,12 +234,17 @@ export default function App() {
         setField={setField}
         restore={restore}
         epoch={epoch}
+        exportExcel={exportExcel}
+        busy={busy}
       />
     )
 
   return (
     <>
-      <div id="app">{body}</div>
+      <div id="app">
+        <Status status={status} at={at} />
+        {body}
+      </div>
       <BottomNav tab={tab} onGo={go} />
     </>
   )

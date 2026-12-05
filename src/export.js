@@ -1,0 +1,97 @@
+// تصدير كل بيانات مساحة العمل إلى ملف إكسل واحد (ورقة لكل جدول)
+import { calc, price } from './calc.js'
+import { fm, N, pn, today } from './data.js'
+
+const SHEETS = [
+  ['توريد', 'lines'],
+  ['دفعات', 'pays'],
+  ['تسويات', 'adjs'],
+  ['مصروفات', 'exps'],
+  ['العملاء', 'custs'],
+  ['الأصناف', 'items'],
+  ['الأسعار', 'prices'],
+  ['الإعدادات', 'set'],
+]
+
+function sheetFor(D, C, key) {
+  if (key === 'lines')
+    return [
+      ['التاريخ', 'رقم الإذن/الفاتورة', 'العميل', 'الصنف', 'الوحدة', 'الكمية', 'بالكرتونة', 'سعر الشراء', 'سعر البيع', 'قيمة الشراء', 'قيمة البيع'],
+      ...C.L.map((l) => [
+        l.date,
+        l.doc,
+        l.cust,
+        l.item,
+        l.unit,
+        N(l.qty),
+        l.ct,
+        price(D, 'F', l.item, l.date),
+        price(D, l.cust, l.item, l.date),
+        l.cost,
+        l.sale,
+      ]),
+    ]
+  if (key === 'pays')
+    return [
+      ['التاريخ', 'الطرف', 'النوع', 'المبلغ', 'رقم التحويل/الإيصال'],
+      ...D.pays.map((p) => [p.date, pn(p.party, D), p.party == 'F' ? 'دفع للمصنع' : 'تحصيل من عميل', N(p.amt), p.ref || '']),
+    ]
+  if (key === 'adjs')
+    return [
+      ['التاريخ', 'الطرف', 'النوع', 'رقم الفاتورة', 'المبلغ', 'ملاحظة'],
+      ...D.adjs.map((a) => [a.date, pn(a.party, D), a.type, a.doc || '', N(a.amt), a.note || '']),
+    ]
+  if (key === 'exps') return [['التاريخ', 'الفئة', 'المبلغ'], ...D.exps.map((x) => [x.date, x.cat, N(x.amt)])]
+  if (key === 'custs')
+    return [
+      ['اسم العميل', 'مدة السداد (يوم)', 'رصيد افتتاحي', 'إجمالي المبيعات', 'إجمالي التكلفة', 'المحصَّل والتسويات', 'الرصيد الحالي', 'المتأخر', 'أيام التأخير', 'الربح'],
+      ...C.cs.map((x) => [
+        x.c.name,
+        N(x.c.days),
+        N(x.c.open),
+        x.inv.reduce((s, v) => s + v.netC, 0),
+        x.inv.reduce((s, v) => s + v.netF, 0),
+        x.pays,
+        x.bal,
+        x.over,
+        x.late,
+        x.profit,
+      ]),
+    ]
+  if (key === 'items') return [['اسم الصنف', 'عدد العلب في الكرتونة'], ...D.items.map((i) => [i.name, N(i.ppc)])]
+  if (key === 'prices')
+    return [['الطرف', 'الصنف', 'سارٍ من تاريخ', 'السعر'], ...D.prices.map((p) => [pn(p.party, D), p.item, p.date, N(p.price)])]
+  return [
+    ['البند', 'القيمة'],
+    ['اسم المصنع', D.f.name],
+    ['مدة سداد المصنع (أيام)', N(D.f.days)],
+    ['الرصيد الافتتاحي للمصنع (عليّ)', N(D.f.open)],
+    ['رصيد المحفظة الافتتاحي', N(D.cash)],
+    ['مديونيتي للمصنع', C.fBal],
+    ['مستحقاتي لدى العملاء', C.cs.reduce((s, x) => s + x.bal, 0)],
+    ['تاريخ التصدير', today()],
+  ]
+}
+
+export async function buildWorkbook(D, XLSX) {
+  XLSX = XLSX || (await import('xlsx'))
+  const C = calc(D)
+  const wb = XLSX.utils.book_new()
+  for (const [name, key] of SHEETS) {
+    const rows = sheetFor(D, C, key)
+    const ws = XLSX.utils.aoa_to_sheet(rows)
+    ws['!views'] = [{ RTL: true }]
+    const width = rows[0].length
+    ws['!cols'] = Array.from({ length: width }, (_, i) => ({ wch: i == 0 ? 22 : 16 }))
+    XLSX.utils.book_append_sheet(wb, ws, name)
+  }
+  return wb
+}
+
+export async function downloadExcel(D) {
+  const XLSX = await import('xlsx')
+  const wb = await buildWorkbook(D, XLSX)
+  XLSX.writeFile(wb, 'نظام-التوريد-' + today() + '.xlsx')
+}
+
+export { SHEETS, sheetFor, fm }
