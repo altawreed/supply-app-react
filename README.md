@@ -36,3 +36,10 @@ src/components/         صفحة لكل تبويب ومكوّنات مشتركة
 ## الموقع
 
 https://supply-app-react.pages.dev
+
+## تحديث الموقع
+
+```
+npm run build
+npx wrangler pages deploy dist --project-name supply-app-react
+```
