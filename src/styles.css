@@ -1,0 +1,23 @@
+:root{--bg:#f6f7f9;--c:#fff;--t:#1b1f24;--m:#6b7280;--p:#1f6feb;--g:#1a7f37;--r:#cf222e;--b:#e1e4e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1318;--c:#1a2029;--t:#e6e9ee;--m:#9aa4b2;--p:#58a6ff;--g:#3fb950;--r:#ff7b72;--b:#2d3540}}
+:root[data-theme="dark"]{--bg:#0f1318;--c:#1a2029;--t:#e6e9ee;--m:#9aa4b2;--p:#58a6ff;--g:#3fb950;--r:#ff7b72;--b:#2d3540}
+html,body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 Arial,Tahoma,sans-serif}
+#app{padding:10px 12px 90px;max-width:640px;margin:0 auto}
+h2{margin:6px 0;font-size:18px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.k{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:10px}
+.k span{display:block;color:var(--m);font-size:12px}.k b{font-size:17px}
+label{display:block;margin-top:8px;color:var(--m);font-size:13px}
+input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--t);font:inherit}
+button{font:inherit;border:0;border-radius:8px;padding:10px 14px;background:var(--b);color:var(--t)}
+button.p{background:var(--p);color:#fff;width:100%;margin-top:12px}
+button.d{background:transparent;color:var(--r);padding:4px 8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--b)}
+.row:last-child{border:0}
+.m{color:var(--m)}.r{color:var(--r)}.g{color:var(--g)}
+.err{color:var(--r);margin-top:6px}
+.seg{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.seg button{white-space:nowrap}.seg .on{background:var(--p);color:#fff}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border-radius:0;background:transparent;padding:12px 2px;font-size:13px}nav .on{color:var(--p);font-weight:bold}
+small{color:var(--m)}
