@@ -1,6 +1,6 @@
 // الاتصال بـ Worker API: D1 هو المصدر، KV كاش، localStorage كاش أوفلاين
-const DEFAULT_BASE = 'https://supply-api.fszazo5.workers.dev'
-const APP_KEY = 'd93f3505b51bcb2ba5b98c9e74a20c35'
+const DEFAULT_BASE = 'https://supply-api.bodda7449.workers.dev'
+const APP_KEY = 'f7b28fd0030ace36cb4a2b3d92c3c0b2'
 export const WORKSPACE = 'main'
 
 function base() {
