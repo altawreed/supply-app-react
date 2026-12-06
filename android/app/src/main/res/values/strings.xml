@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Supply</string>
+    <string name="title_activity_main">Supply</string>
+    <string name="package_name">com.altawreed.supply</string>
+    <string name="custom_url_scheme">com.altawreed.supply</string>
+</resources>
