@@ -96,7 +96,7 @@ export async function commitLocal(prev, next) {
 }
 
 /* ---------- حالة المزامنة ---------- */
-export const state = { pending: 0, online: typeof navigator == 'undefined' ? true : navigator.onLine !== false, busy: false, lastAt: '', error: '' }
+export const state = { downloading: 0, pending: 0, online: typeof navigator == 'undefined' ? true : navigator.onLine !== false, busy: false, lastAt: '', error: '' }
 const subs = new Set()
 export function subscribe(fn) {
   subs.add(fn)
@@ -186,14 +186,31 @@ async function applyServer(changes) {
   if (rows.length) await putRecs(rows)
 }
 
-export async function pullAll() {
-  const cursor = (await metaGet('cursor'))?.v || 0
-  const r = await fetch(BASE + '/api/sync/' + WS + '?since=' + cursor, { headers: { 'x-app-key': APP_KEY }, cache: 'no-store' })
-  if (!r.ok) throw new Error('http ' + r.status)
-  const j = await r.json()
-  await applyServer(j.changes || [])
-  if (typeof j.seq == 'number') await metaPut('cursor', j.seq)
-  return j
+export async function pullAll(progress) {
+  // سحب مُصفَّح: كل نداء بيجيب لحد 500 صف لكل جدول، وبنلف لحد ما مفيش جديد.
+  // مهم لجهاز على نت بطيء: الطلبات صغيرة والواجهة مش بتستنى.
+  let total = 0
+  let cursor = (await metaGet('cursor'))?.v || 0
+  for (let page = 0; page < 200; page++) {
+    const r = await fetch(BASE + '/api/sync/' + WS + '?since=' + cursor, { headers: { 'x-app-key': APP_KEY }, cache: 'no-store' })
+    if (!r.ok) throw new Error('http ' + r.status)
+    const j = await r.json()
+    const changes = j.changes || []
+    if (changes.length) {
+      await applyServer(changes)
+      total += changes.length
+      if (progress) progress(total)
+    }
+    const next = typeof j.seq === 'number' ? j.seq : cursor
+    if (!changes.length || next <= cursor) {
+      cursor = next
+      break
+    }
+    cursor = next
+    await metaPut('cursor', cursor)
+  }
+  await metaPut('cursor', cursor)
+  return total
 }
 
 /* ---------- مزامنة كاملة: ادفع الأول وبعدين اسحب ---------- */
@@ -210,15 +227,24 @@ export async function syncNow() {
   await refreshPending()
 }
 
-/* ---------- أول تشغيل على جهاز جديد: بنية من السحابة ---------- */
+/* ---------- أول تشغيل على جهاز جديد: تنزيل مُصفَّح مع تقدم ---------- */
 export async function bootstrap() {
   const recs = await allRecs()
   if (recs.length) return docFromRecs(recs)
   try {
+    emit({ downloading: 0 })
+    await pullAll((n) => emit({ downloading: n }))
+    emit({ downloading: 0 })
+    const got = await allRecs()
+    if (got.length) return docFromRecs(got)
+  } catch (e) {
+    emit({ downloading: 0 })
+  }
+  // fallback: worker قديم مفيهوش /api/sync
+  try {
     const r = await getWorkspace()
     if (r && r.doc) {
       await commitLocal(defaultData(), r.doc)
-      // البنية مش تغيير مستخدم: منمسح الـoutbox بعد ما نحطها كأساس
       const outs = await allOut()
       for (const o of outs) await dropOut(o.seq)
       return r.doc

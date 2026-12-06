@@ -181,8 +181,8 @@ export default {
     if (kind === 'sync') {
       if (request.method === 'GET') {
         const since = Number(url.searchParams.get('since')) || 0
-        const head = await env.DB.prepare('SELECT seq FROM workspaces WHERE id = ?').bind(id).first()
-        return json({ seq: head ? Number(head.seq) || 0 : 0, changes: await readSince(env, id, since) })
+        const page = await readSince(env, id, since)
+        return json({ seq: page.max, changes: page.changes })
       }
       if (request.method === 'POST') {
         let body
@@ -193,11 +193,11 @@ export default {
         }
         if (!body || !Array.isArray(body.changes)) return json({ error: 'bad_changes' }, 400)
         const res = await applyChanges(env, id, body)
-        const changes = await readSince(env, id, Number(body.since) || 0)
+        const page = await readSince(env, id, Number(body.since) || 0)
         try {
           await env.CACHE.delete(kvKey(id))
         } catch (e) {}
-        return json({ ...res, changes })
+        return json({ ...res, seq: page.max, changes: page.changes })
       }
       return json({ error: 'method_not_allowed' }, 405)
     }

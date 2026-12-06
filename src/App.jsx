@@ -17,7 +17,11 @@ function Status({ sync, onTap }) {
   let Icon = CheckCircle
   let text = 'متزامن' + (sync.lastAt ? ' · ' + sync.lastAt : '')
   let tint = 'g'
-  if (sync.busy) {
+  if (sync.downloading > 0) {
+    Icon = Loader2
+    text = 'جارٍ التنزيل… ' + sync.downloading
+    tint = 'b'
+  } else if (sync.busy) {
     Icon = Loader2
     text = 'جارٍ المزامنة…' + (n ? ' ' + n : '')
     tint = 'b'
