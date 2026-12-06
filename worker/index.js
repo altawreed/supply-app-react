@@ -174,8 +174,10 @@ export default {
     if (kind === 'summary' && request.method === 'GET') return json(await summary(env, id))
 
     if (request.method === 'GET') {
+      // KV موزَّع عالميًا وقد يتأخر تحديثه ثوانٍ؛ نقارن rev مع D1 قبل تقديم الكاش
+      const head = await env.DB.prepare('SELECT rev FROM workspaces WHERE id = ?').bind(id).first()
       const cached = await env.CACHE.get(kvKey(id), 'json')
-      if (cached) return json({ ...cached, source: 'kv' })
+      if (cached && head && cached.rev === head.rev) return json({ ...cached, source: 'kv' })
       const fromDb = await readDoc(env, id)
       if (!fromDb) return json({ workspaceId: id, exists: false, doc: DEFAULT_DOC, rev: 0, updatedAt: null })
       await env.CACHE.put(kvKey(id), JSON.stringify(fromDb), { expirationTtl: TTL })

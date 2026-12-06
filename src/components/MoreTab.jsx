@@ -21,7 +21,7 @@ const SETTINGS = [
   ['r', 'cash', 'رصيد المحفظة الافتتاحي', 'number'],
 ]
 
-export default function MoreTab({ D, C, sub, setSub, submit, pend, del, bak, setBak, setField, restore, epoch, exportExcel, busy }) {
+export default function MoreTab({ D, C, sub, setSub, submit, pend, del, bak, setBak, setField, restore, epoch, exportExcel, exportJson, busy }) {
   const ta = useRef(null)
   const [msg, setMsg] = useState('')
 
@@ -49,6 +49,9 @@ export default function MoreTab({ D, C, sub, setSub, submit, pend, del, bak, set
         <button className="p" disabled={busy} onClick={async () => { setMsg(''); setMsg(await exportExcel()) }}>
           <FileSpreadsheet size={18} />
           {busy ? 'جارٍ تجهيز الملف…' : 'تحميل إكسل'}
+        </button>
+        <button onClick={() => exportJson && exportJson()}>
+          <FileSpreadsheet size={16} /> تحميل نسخة JSON (كل البيانات)
         </button>
         <p className="m">ينزّل كل البيانات في ملف إكسل واحد، ورقة لكل جدول: توريد، دفعات، تسويات، مصروفات، العملاء، الأصناف، الأسعار، الإعدادات.</p>
         <textarea ref={ta} rows={6} key={bak} defaultValue={bak} />

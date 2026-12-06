@@ -52,3 +52,34 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
   :root:not([data-theme="light"]) .ic.y{background:rgba(210,153,34,.18);color:#d29922}
   :root:not([data-theme="light"]) .status .y{color:#d29922}
 }
+
+/* ==== كروت ملوّنة بلمسة خفيفة من لون الأيقونة ==== */
+:root{
+  --w-r:#fdf0f0; --w-b:#eff4fd; --w-g:#eef8f1; --w-y:#fdf7e8; --w-m:#f4f5f7;
+  --wb-r:#f7dcdc; --wb-b:#dbe6fb; --wb-g:#d7efdf; --wb-y:#f6e7c2; --wb-m:#e6e8ec;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --w-r:#261618; --w-b:#131d2b; --w-g:#12241a; --w-y:#241d10; --w-m:#1a2029;
+  --wb-r:#40232a; --wb-b:#22334a; --wb-g:#1d3a28; --wb-y:#3a2f16; --wb-m:#2d3540;
+}}
+:root[data-theme="dark"]{
+  --w-r:#261618; --w-b:#131d2b; --w-g:#12241a; --w-y:#241d10; --w-m:#1a2029;
+  --wb-r:#40232a; --wb-b:#22334a; --wb-g:#1d3a28; --wb-y:#3a2f16; --wb-m:#2d3540;
+}
+.k.t-r{background:var(--w-r);border-color:var(--wb-r)}
+.k.t-b{background:var(--w-b);border-color:var(--wb-b)}
+.k.t-g{background:var(--w-g);border-color:var(--wb-g)}
+.k.t-y{background:var(--w-y);border-color:var(--wb-y)}
+.k.t-m{background:var(--w-m);border-color:var(--wb-m)}
+.k.t-r .ic,.k.t-b .ic,.k.t-g .ic,.k.t-y .ic{background:rgba(255,255,255,.55)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .k.t-r .ic,:root:not([data-theme="light"]) .k.t-b .ic,:root:not([data-theme="light"]) .k.t-g .ic,:root:not([data-theme="light"]) .k.t-y .ic{background:rgba(255,255,255,.06)}}
+
+.card.hint{background:var(--w-y);border-color:var(--wb-y)}
+
+/* شريط أعلى: حالة الحفظ + زر تحميل ظاهر */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.topbar .status{padding:0}
+button.dl{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--p);color:#fff;font-size:13px;box-shadow:0 1px 3px rgba(31,111,235,.3)}
+button.dl:disabled{opacity:.7}
+.spin{animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}

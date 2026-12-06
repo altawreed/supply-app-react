@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle, CloudUpload, CloudOff, Loader2 } from 'lucide-react'
+import { CheckCircle, CloudUpload, CloudOff, Loader2, Download } from 'lucide-react'
 import { K, loadData, saveData } from './data.js'
 import { calc } from './calc.js'
 import { buildRow } from './forms.js'
 import { getWorkspace, putWorkspace } from './api.js'
-import { downloadExcel } from './export.js'
+import { downloadExcel, downloadJson } from './export.js'
 import BottomNav from './components/BottomNav.jsx'
 import HomeTab from './components/HomeTab.jsx'
 import LinesTab from './components/LinesTab.jsx'
@@ -235,6 +235,7 @@ export default function App() {
         restore={restore}
         epoch={epoch}
         exportExcel={exportExcel}
+        exportJson={() => downloadJson(D)}
         busy={busy}
       />
     )
@@ -242,7 +243,26 @@ export default function App() {
   return (
     <>
       <div id="app">
-        <Status status={status} at={at} />
+        <div className="topbar">
+          <Status status={status} at={at} />
+          <button
+            className="dl"
+            title="تحميل البيانات (إكسل)"
+            aria-label="تحميل البيانات"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              try {
+                await exportExcel()
+              } finally {
+                setBusy(false)
+              }
+            }}
+          >
+            {busy ? <Loader2 size={16} className="spin" /> : <Download size={16} />}
+            <span>تحميل</span>
+          </button>
+        </div>
         {body}
       </div>
       <BottomNav tab={tab} onGo={go} />

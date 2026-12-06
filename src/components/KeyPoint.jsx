@@ -1,6 +1,6 @@
 export default function KeyPoint({ label, value, cls, icon: Icon, tint }) {
   return (
-    <div className="k">
+    <div className={"k" + (tint ? " t-" + tint : "")}>
       {Icon ? (
         <span className={'ic ' + (tint || '')}>
           <Icon size={16} strokeWidth={2.2} />

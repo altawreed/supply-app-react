@@ -88,10 +88,44 @@ export async function buildWorkbook(D, XLSX) {
   return wb
 }
 
+function saveBlob(name, blob) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  setTimeout(() => {
+    URL.revokeObjectURL(url)
+    a.remove()
+  }, 1500)
+}
+
+// الملفات باسم لاتيني حتى لا يغيّره متصفح الأندرويد
+export const fileName = (ext) => 'Supply-' + today() + '.' + ext
+
 export async function downloadExcel(D) {
   const XLSX = await import('xlsx')
   const wb = await buildWorkbook(D, XLSX)
-  XLSX.writeFile(wb, 'نظام-التوريد-' + today() + '.xlsx')
+  const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+  saveBlob(fileName('xlsx'), new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  return fileName('xlsx')
+}
+
+export function downloadJson(D) {
+  const out = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json;charset=utf-8' })
+  saveBlob(fileName('json'), out)
+  return fileName('json')
+}
+
+export function downloadCsv(D, C) {
+  const rows = sheetFor(D, C, 'lines')
+  const csv = rows
+    .map((r) => r.map((c) => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(','))
+    .join('\r\n')
+  saveBlob(fileName('csv'), new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
+  return fileName('csv')
 }
 
 export { SHEETS, sheetFor, fm }
