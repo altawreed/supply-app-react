@@ -193,7 +193,7 @@ export default function App() {
   if (tab == 'home') body = <HomeTab D={D} C={C} per={per} setPer={setPer} />
   else if (tab == 'lines') body = <LinesTab D={D} C={C} submit={submit} pend={pend} del={del} />
   else if (tab == 'pays') body = <PaysTab D={D} C={C} submit={submit} pend={pend} del={del} />
-  else if (tab == 'cust') body = <CustomersTab D={D} C={C} op={op} setOp={setOp} submit={submit} />
+  else if (tab == 'cust') body = <CustomersTab D={D} C={C} op={op} setOp={setOp} submit={submit} pend={pend} del={del} />
   else
     body = (
       <MoreTab

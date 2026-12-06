@@ -15,6 +15,7 @@ button.p{background:var(--p);color:#fff;width:100%;margin-top:12px}
 button.d{background:transparent;color:var(--r);padding:8px 10px;min-height:40px;min-width:44px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--b)}
 .row:last-child{border:0}
+.baldel{display:flex;align-items:center;gap:10px}
 .m{color:var(--m)}.r{color:var(--r)}.g{color:var(--g)}
 .err{color:var(--r);margin-top:6px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:4px 0}.seg button{white-space:nowrap;min-width:0}.seg .on{background:var(--p);color:#fff}

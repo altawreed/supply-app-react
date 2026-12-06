@@ -24,7 +24,7 @@ function InvRows({ inv, rk, dk, lk }) {
   )
 }
 
-export default function CustomersTab({ D, C, op, setOp, submit }) {
+export default function CustomersTab({ D, C, op, setOp, submit, pend, del }) {
   return (
     <>
       <h2>الأطراف</h2>
@@ -40,7 +40,20 @@ export default function CustomersTab({ D, C, op, setOp, submit }) {
         <div className="card" key={x.c.name}>
           <div className="row" onClick={() => setOp(op == x.c.name ? null : x.c.name)}>
             <b>{x.c.name}</b>
-            <b>{fm(x.bal)}</b>
+            <span className="baldel">
+              <b>{fm(x.bal)}</b>
+              {del && x.c.id ? (
+                <button
+                  className="d"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    del('custs', x.c.id)
+                  }}
+                >
+                  {pend == 'custs:' + x.c.id ? 'تأكيد الحذف؟' : 'حذف'}
+                </button>
+              ) : null}
+            </span>
           </div>
           {x.over ? (
             <div className="r">
