@@ -28,6 +28,13 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // تحقق من شهادة التوقيع: نسخة أُعيد توقيعها بمفتاح آخر لا تعمل.
+        if (!BuildConfig.DEBUG && !Integrity.isGenuine(this)) {
+            android.widget.Toast.makeText(this, "نسخة غير موثوقة من التطبيق", android.widget.Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+
         val bridgeToDownloads = DownloadBridge(this)
         downloadBridge = bridgeToDownloads
 
