@@ -4,7 +4,7 @@ import { K, saveData, defaultData } from './data.js'
 import { calc } from './calc.js'
 import { buildRow } from './forms.js'
 import { downloadExcel, downloadJson } from './export.js'
-import { loadLocal, commitLocal, syncNow, subscribe, refreshPending, bootstrap, state as syncState } from './sync.js'
+import { loadLocal, commitLocal, syncNow, subscribe, refreshPending, bootstrap, onRemote, state as syncState } from './sync.js'
 import BottomNav from './components/BottomNav.jsx'
 import HomeTab from './components/HomeTab.jsx'
 import LinesTab from './components/LinesTab.jsx'
@@ -82,6 +82,18 @@ export default function App() {
   useEffect(() => {
     alive.current = true
     const unsub = subscribe((st) => alive.current && setSync({ ...st }))
+    // تغيير جاي من السحابة: نقرأ المستند من IndexedDB ونعرضه فورًا
+    onRemote(async () => {
+      if (!alive.current) return
+      try {
+        const d = await loadLocal()
+        if (d && alive.current) {
+          setD(d)
+          latest.current = { D: d }
+          saveData(d)
+        }
+      } catch (e) {}
+    })
     const boot = async () => {
       let d = null
       try {

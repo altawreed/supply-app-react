@@ -174,6 +174,11 @@ export async function flushOutbox(force) {
 }
 
 /* ---------- سحب تغييرات السيرفر ---------- */
+let remoteCb = null
+export function onRemote(fn) {
+  remoteCb = fn
+}
+
 async function applyServer(changes) {
   if (!changes || !changes.length) return
   const pending = await allOut()
@@ -183,7 +188,16 @@ async function applyServer(changes) {
     if (locked.has(c.table + ':' + c.id)) continue
     rows.push({ k: key(c.table, c.id), table: c.table, id: c.id, data: c.data, updatedAt: c.updatedAt, deleted: c.op == 'del' ? 1 : 0 })
   }
-  if (rows.length) await putRecs(rows)
+  if (rows.length) {
+    await putRecs(rows)
+    // الشاشة لازم تعيد القراءة من IndexedDB بعد أي تغيير جاي من السحابة،
+    // وإلا بتفضل شايفة النسخة القديمة لحد ما المستخدم يعمل reload.
+    if (remoteCb) {
+      try {
+        await remoteCb()
+      } catch (e) {}
+    }
+  }
 }
 
 export async function pullAll(progress) {
@@ -202,10 +216,7 @@ export async function pullAll(progress) {
       if (progress) progress(total)
     }
     const next = typeof j.seq === 'number' ? j.seq : cursor
-    if (!changes.length || next <= cursor) {
-      cursor = next
-      break
-    }
+    if (!changes.length || next <= cursor) break
     cursor = next
     await metaPut('cursor', cursor)
   }

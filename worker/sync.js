@@ -88,7 +88,10 @@ export async function readSince(env, id, since) {
   out.sort((a, b) => (a.srv || 0) - (b.srv || 0))
   // المؤشر لازم يكون أقصى srv_seq اللي اتسلّم فعلًا (مش seq المساحة)، وإلا الصفحة اللي بعدها تقفز صفوف
   const max = out.reduce((m, c) => Math.max(m, c.srv || 0), 0)
-  return { changes: out.map(({ srv, ...c }) => c), max }
+  // صفحة فاضية لازم ترجّع نفس المؤشر اللي العميل بعته، مش صفر، وإلا العميل بيرجع لصفر
+  // وبيعيد تنزيل كل حاجة في كل مرة (وبيغطي على أحدث نسخة محلية).
+  const floor = Number(since) || 0
+  return { changes: out.map(({ srv, ...c }) => c), max: Math.max(max, floor) }
 }
 
 // استقبال دفعة تغييرات
