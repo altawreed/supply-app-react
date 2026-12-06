@@ -145,6 +145,20 @@ export default function App() {
 
   const del = (kind, id) => {
     const key = kind + ':' + id
+    // عميل عليه فواتير أو دفعات أو تسويات: ممنوع الحذف (مفيش cascade)
+    if (kind == 'custs') {
+      const c = D.custs.find((r) => String(r.id) == String(id))
+      const n = c ? c.name : ''
+      const used =
+        D.lines.some((l) => l.cust == n) ||
+        D.pays.some((p) => p.party == n) ||
+        D.adjs.some((a) => a.party == n) ||
+        D.prices.some((p) => p.party == n)
+      if (used) {
+        setPend('blocked:' + key)
+        return
+      }
+    }
     if (pend == key) {
       commit({ ...D, [kind]: D[kind].filter((r) => String(r.id) != id) })
       setPend(null)

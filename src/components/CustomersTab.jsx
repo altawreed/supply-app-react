@@ -50,11 +50,11 @@ export default function CustomersTab({ D, C, op, setOp, submit, pend, del }) {
                     del('custs', x.c.id)
                   }}
                 >
-                  {pend == 'custs:' + x.c.id
-                    ? (x.inv && x.inv.length) || x.pays > 0
-                      ? 'عليه حركات — تأكيد؟'
-                      : 'تأكيد الحذف؟'
-                    : 'حذف'}
+                  {pend == 'blocked:custs:' + x.c.id
+                    ? 'عليه حركات — مش هينفع الحذف'
+                    : pend == 'custs:' + x.c.id
+                      ? 'تأكيد الحذف؟'
+                      : 'حذف'}
                 </button>
               ) : null}
             </span>
