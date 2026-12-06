@@ -90,6 +90,11 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 button.status{background:transparent;border:0;padding:0 2px;min-height:40px;color:var(--m);font:inherit;gap:6px}
 .topbar .status{padding:0}
 button.dl{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;min-height:40px;border-radius:999px;background:var(--p);color:#fff;font-size:13px;box-shadow:0 1px 3px rgba(31,111,235,.3)}
+button.refresh{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;min-height:40px;border-radius:999px;background:var(--c);color:var(--p);border:1px solid var(--b);font-size:13px;font-weight:600}
+button.refresh:disabled{opacity:.6}
+.topbar .status{min-width:0;flex:1 1 auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.topbar{gap:6px}
+
 button.dl:disabled{opacity:.7}
 .spin{animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}

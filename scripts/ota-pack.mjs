@@ -28,7 +28,7 @@ function walk(dir, prefix = '') {
     const full = path.join(dir, entry.name)
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name
     if (entry.isDirectory()) walk(full, rel)
-    else zip.file(rel, fs.readFileSync(full))
+    else if (!/\.apk$/i.test(entry.name)) zip.file(rel, fs.readFileSync(full))
   }
 }
 walk(DIST)

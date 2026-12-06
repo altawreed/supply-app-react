@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle, CloudUpload, CloudOff, Loader2, Download } from 'lucide-react'
+import { CheckCircle, CloudUpload, CloudOff, Loader2, Download, RefreshCw } from 'lucide-react'
 import { K, saveData, defaultData } from './data.js'
 import { calc } from './calc.js'
 import { buildRow } from './forms.js'
 import { downloadExcel, downloadJson } from './export.js'
-import { loadLocal, commitLocal, syncNow, subscribe, refreshPending, bootstrap, onRemote, state as syncState } from './sync.js'
+import { loadLocal, commitLocal, syncNow, pullTick, subscribe, refreshPending, bootstrap, onRemote, state as syncState } from './sync.js'
 import BottomNav from './components/BottomNav.jsx'
 import HomeTab from './components/HomeTab.jsx'
 import LinesTab from './components/LinesTab.jsx'
@@ -123,9 +123,23 @@ export default function App() {
     window.addEventListener('online', on)
     window.addEventListener('offline', off)
     // لو في معلّق: محاولة كل 30 ثانية (الـbackoff لكل صف بيتحكم في التوقيت الفعلي)
+    // سحب دوري دايم: كل 15 ثانية التطبيق بيسأل السحابة لو فيه جديد
+    // (قبل كده كان بيسحب بس لو فيه حاجة معلّقة محليًا، فعمليات الجهاز التاني
+    //  كانت بتستنى لحد ما التطبيق يتقفل ويتفتح)
     const iv = setInterval(() => {
-      if (navigator.onLine !== false && syncState.pending > 0) syncNow()
-    }, 30000)
+      if (navigator.onLine === false) return
+      if (document.visibilityState === 'hidden') return
+      if (syncState.pending > 0) syncNow()
+      else pullTick()
+    }, 15000)
+    // رجوع التطبيق للمقدمة (فتحه من الخلفية أو تبديل تبويب): مزامنة كاملة فورًا
+    const wake = () => {
+      if (document.visibilityState === 'hidden') return
+      if (navigator.onLine !== false) syncNow()
+    }
+    document.addEventListener('visibilitychange', wake)
+    window.addEventListener('focus', wake)
+    window.addEventListener('pageshow', wake)
     return () => {
       alive.current = false
       unsub()
@@ -133,6 +147,9 @@ export default function App() {
       clearTimeout(timer.current)
       window.removeEventListener('online', on)
       window.removeEventListener('offline', off)
+      document.removeEventListener('visibilitychange', wake)
+      window.removeEventListener('focus', wake)
+      window.removeEventListener('pageshow', wake)
     }
   }, [])
 
@@ -328,6 +345,16 @@ export default function App() {
       <div id="app">
         <div className="topbar">
           <Status sync={sync} onTap={() => syncNow()} />
+          <button
+            className="refresh"
+            title="تحديث من السحابة الآن"
+            aria-label="تحديث من السحابة الآن"
+            disabled={sync.busy}
+            onClick={() => syncNow()}
+          >
+            <RefreshCw size={16} className={sync.busy ? 'spin' : ''} />
+            <span>تحديث</span>
+          </button>
           <button
             className="dl"
             title="تحميل البيانات (إكسل)"

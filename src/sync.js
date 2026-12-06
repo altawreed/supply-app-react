@@ -258,6 +258,26 @@ export async function syncNow() {
   } while (again)
 }
 
+/* ---------- سحب دوري صامت (من غير دفع) ---------- */
+// بيشتغل طول ما التطبيق مفتوح: أي عملية من جهاز تاني تظهر لوحدها،
+// من غير ما المستخدم يقفل ويفتح. مش بيلمس الـoutbox خالص، والـapplyServer
+// بيتخطى أي صف لسه معلّق محليًا — فمفيش خطر على أي حاجة اتكتبت ولسه ماوصلتش.
+let pulling = false
+export async function pullTick() {
+  if (pulling || state.busy) return 0
+  pulling = true
+  try {
+    const n = await pullAll()
+    emit({ online: true, error: '', lastAt: new Date().toTimeString().slice(0, 5) })
+    return n
+  } catch (e) {
+    emit({ error: 'شبكة' })
+    return 0
+  } finally {
+    pulling = false
+  }
+}
+
 /* ---------- أول تشغيل على جهاز جديد: تنزيل مُصفَّح مع تقدم ---------- */
 export async function bootstrap() {
   const recs = await allRecs()
