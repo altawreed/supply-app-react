@@ -12,12 +12,12 @@ label{display:block;margin-top:8px;color:var(--m);font-size:13px}
 input,select,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--b);border-radius:8px;background:var(--bg);color:var(--t);font:inherit}
 button{font:inherit;border:0;border-radius:8px;padding:10px 14px;background:var(--b);color:var(--t)}
 button.p{background:var(--p);color:#fff;width:100%;margin-top:12px}
-button.d{background:transparent;color:var(--r);padding:4px 8px}
+button.d{background:transparent;color:var(--r);padding:8px 10px;min-height:40px;min-width:44px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--b)}
 .row:last-child{border:0}
 .m{color:var(--m)}.r{color:var(--r)}.g{color:var(--g)}
 .err{color:var(--r);margin-top:6px}
-.seg{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.seg button{white-space:nowrap}.seg .on{background:var(--p);color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:4px 0}.seg button{white-space:nowrap;min-width:0}.seg .on{background:var(--p);color:#fff}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;border-radius:0;background:transparent;padding:12px 2px;font-size:13px}nav .on{color:var(--p);font-weight:bold}
 small{color:var(--m)}
@@ -42,7 +42,9 @@ h2{display:flex;align-items:center;gap:8px;margin:14px 0 6px}
 nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px}
 nav button span{font-size:12px}
 nav .on{color:var(--p)}
-.seg button{display:flex;align-items:center;gap:5px;padding:8px 12px;border:1px solid var(--b);background:var(--c)}
+.seg button{display:flex;align-items:center;justify-content:center;min-height:40px;min-width:44px;gap:5px;padding:8px 11px;border:1px solid var(--b);background:var(--c)}
+.seg button span{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:400px){.seg{gap:5px}.seg button{padding:8px 8px;font-size:13px;gap:4px}.seg button svg{flex:0 0 auto}}
 .seg .on{border-color:var(--p)}
 button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 @media (prefers-color-scheme:dark){
@@ -78,8 +80,9 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 
 /* شريط أعلى: حالة الحفظ + زر تحميل ظاهر */
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+button.status{background:transparent;border:0;padding:0 2px;min-height:40px;color:var(--m);font:inherit;gap:6px}
 .topbar .status{padding:0}
-button.dl{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--p);color:#fff;font-size:13px;box-shadow:0 1px 3px rgba(31,111,235,.3)}
+button.dl{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;min-height:40px;border-radius:999px;background:var(--p);color:#fff;font-size:13px;box-shadow:0 1px 3px rgba(31,111,235,.3)}
 button.dl:disabled{opacity:.7}
 .spin{animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}

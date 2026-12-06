@@ -19,3 +19,7 @@ android/keys/
 
 # OTA bundles (built artifacts, deployed separately)
 ota/*.zip
+.dev.vars
+
+worker/.wrangler/
+.dev.vars

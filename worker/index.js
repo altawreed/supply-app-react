@@ -2,6 +2,8 @@
 // القراءة: استعلامات SQL على الجداول العلائقية ثم تجميع المستند.
 // الكتابة: معاملة واحدة (DELETE + INSERT لكل الجداول) مع فحص rev، ثم إبطال الكاش.
 
+import { applyChanges, readSince } from './sync.js'
+
 const DEFAULT_DOC = {
   f: { name: 'المصنع', days: 20, open: 0 },
   cash: 0,
@@ -16,7 +18,7 @@ const DEFAULT_DOC = {
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,PUT,OPTIONS',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
   'Access-Control-Allow-Headers': 'content-type,x-app-key',
   'Access-Control-Max-Age': '86400',
 }
@@ -38,14 +40,14 @@ const nid = (v, i) => (v == null || v === '' ? 'auto-' + i : String(v))
 async function readDoc(env, id) {
   const [ws, st, cu, it, pr, ln, pa, aj, ex] = await env.DB.batch([
     env.DB.prepare('SELECT id, rev, updated_at FROM workspaces WHERE id = ?').bind(id),
-    env.DB.prepare('SELECT * FROM settings WHERE workspace_id = ?').bind(id),
-    env.DB.prepare('SELECT * FROM customers WHERE workspace_id = ? ORDER BY rowid').bind(id),
-    env.DB.prepare('SELECT * FROM items WHERE workspace_id = ? ORDER BY rowid').bind(id),
-    env.DB.prepare('SELECT * FROM prices WHERE workspace_id = ? ORDER BY date, rowid').bind(id),
-    env.DB.prepare('SELECT * FROM lines WHERE workspace_id = ? ORDER BY date, rowid').bind(id),
-    env.DB.prepare('SELECT * FROM pays WHERE workspace_id = ? ORDER BY date, rowid').bind(id),
-    env.DB.prepare('SELECT * FROM adjs WHERE workspace_id = ? ORDER BY date, rowid').bind(id),
-    env.DB.prepare('SELECT * FROM exps WHERE workspace_id = ? ORDER BY date, rowid').bind(id),
+    env.DB.prepare('SELECT * FROM settings WHERE workspace_id = ? AND deleted = 0').bind(id),
+    env.DB.prepare('SELECT * FROM customers WHERE workspace_id = ? AND deleted = 0 ORDER BY rowid').bind(id),
+    env.DB.prepare('SELECT * FROM items WHERE workspace_id = ? AND deleted = 0 ORDER BY rowid').bind(id),
+    env.DB.prepare('SELECT * FROM prices WHERE workspace_id = ? AND deleted = 0 ORDER BY date, rowid').bind(id),
+    env.DB.prepare('SELECT * FROM lines WHERE workspace_id = ? AND deleted = 0 ORDER BY date, rowid').bind(id),
+    env.DB.prepare('SELECT * FROM pays WHERE workspace_id = ? AND deleted = 0 ORDER BY date, rowid').bind(id),
+    env.DB.prepare('SELECT * FROM adjs WHERE workspace_id = ? AND deleted = 0 ORDER BY date, rowid').bind(id),
+    env.DB.prepare('SELECT * FROM exps WHERE workspace_id = ? AND deleted = 0 ORDER BY date, rowid').bind(id),
   ])
 
   const head = ws.results && ws.results[0]
@@ -71,11 +73,11 @@ async function readDoc(env, id) {
 }
 
 // ---- كتابة المستند: معاملة واحدة تستبدل صفوف المساحة ----
-function writeStatements(env, id, doc, now, baseRev) {
+function writeStatements(env, id, doc, now, baseRev, seqVal) {
   const D = doc || {}
   const st = []
   const f = D.f || {}
-  st.push(env.DB.prepare('INSERT INTO workspaces (id, rev, updated_at) VALUES (?, 0, ?) ON CONFLICT(id) DO NOTHING').bind(id, now))
+  st.push(env.DB.prepare('INSERT INTO workspaces (id, rev, seq, updated_at) VALUES (?, 0, 0, ?) ON CONFLICT(id) DO NOTHING').bind(id, now))
   st.push(env.DB.prepare('DELETE FROM settings WHERE workspace_id = ?').bind(id))
   st.push(env.DB.prepare('DELETE FROM customers WHERE workspace_id = ?').bind(id))
   st.push(env.DB.prepare('DELETE FROM items WHERE workspace_id = ?').bind(id))
@@ -86,39 +88,41 @@ function writeStatements(env, id, doc, now, baseRev) {
   st.push(env.DB.prepare('DELETE FROM exps WHERE workspace_id = ?').bind(id))
 
   st.push(
-    env.DB.prepare('INSERT INTO settings (workspace_id, factory_name, factory_days, factory_open, opening_cash) VALUES (?, ?, ?, ?, ?)').bind(
+    env.DB.prepare('INSERT INTO settings (workspace_id, factory_name, factory_days, factory_open, opening_cash, updated_at, srv_seq) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(
       id,
       str(f.name) || DEFAULT_DOC.f.name,
       Math.trunc(num(f.days)),
       num(f.open),
-      num(D.cash)
+      num(D.cash),
+      now,
+      seqVal
     )
   )
 
   const custs = Array.isArray(D.custs) ? D.custs : []
   custs.forEach((c, i) =>
-    st.push(env.DB.prepare('INSERT OR REPLACE INTO customers (workspace_id, id, name, days, opening) VALUES (?, ?, ?, ?, ?)').bind(id, nid(c.id, i), str(c.name), Math.trunc(num(c.days)), num(c.open)))
+    st.push(env.DB.prepare('INSERT OR REPLACE INTO customers (workspace_id, id, name, days, opening, updated_at, srv_seq) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, nid(c.id, i), str(c.name), Math.trunc(num(c.days)), num(c.open), now, seqVal))
   )
   const items = Array.isArray(D.items) ? D.items : []
-  items.forEach((c, i) => st.push(env.DB.prepare('INSERT OR REPLACE INTO items (workspace_id, id, name, ppc) VALUES (?, ?, ?, ?)').bind(id, nid(c.id, i), str(c.name), num(c.ppc))))
+  items.forEach((c, i) => st.push(env.DB.prepare('INSERT OR REPLACE INTO items (workspace_id, id, name, ppc, updated_at, srv_seq) VALUES (?, ?, ?, ?, ?, ?)').bind(id, nid(c.id, i), str(c.name), num(c.ppc)), now, seqVal))
   const prices = Array.isArray(D.prices) ? D.prices : []
   prices.forEach((p, i) =>
-    st.push(env.DB.prepare('INSERT OR REPLACE INTO prices (workspace_id, id, party, item, date, price) VALUES (?, ?, ?, ?, ?, ?)').bind(id, nid(p.id, i), str(p.party), str(p.item), str(p.date), num(p.price)))
+    st.push(env.DB.prepare('INSERT OR REPLACE INTO prices (workspace_id, id, party, item, date, price, updated_at, srv_seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nid(p.id, i), str(p.party), str(p.item), str(p.date), num(p.price), now, seqVal))
   )
   const lines = Array.isArray(D.lines) ? D.lines : []
   lines.forEach((l, i) =>
-    st.push(env.DB.prepare('INSERT INTO lines (workspace_id, id, date, doc, customer, item, unit, qty) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nid(l.id, i), str(l.date), str(l.doc), str(l.cust), str(l.item), str(l.unit), num(l.qty)))
+    st.push(env.DB.prepare('INSERT INTO lines (workspace_id, id, date, doc, customer, item, unit, qty, updated_at, srv_seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nid(l.id, i), str(l.date), str(l.doc), str(l.cust), str(l.item), str(l.unit), num(l.qty), now, seqVal))
   )
   const pays = Array.isArray(D.pays) ? D.pays : []
-  pays.forEach((p, i) => st.push(env.DB.prepare('INSERT INTO pays (workspace_id, id, date, party, amount, ref) VALUES (?, ?, ?, ?, ?, ?)').bind(id, nid(p.id, i), str(p.date), str(p.party), num(p.amt), str(p.ref))))
+  pays.forEach((p, i) => st.push(env.DB.prepare('INSERT INTO pays (workspace_id, id, date, party, amount, ref, updated_at, srv_seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nid(p.id, i), str(p.date), str(p.party), num(p.amt), str(p.ref)), now, seqVal))
   const adjs = Array.isArray(D.adjs) ? D.adjs : []
   adjs.forEach((a, i) =>
-    st.push(env.DB.prepare('INSERT INTO adjs (workspace_id, id, date, party, type, doc, amount, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nid(a.id, i), str(a.date), str(a.party), str(a.type), str(a.doc), num(a.amt), str(a.note)))
+    st.push(env.DB.prepare('INSERT INTO adjs (workspace_id, id, date, party, type, doc, amount, note, updated_at, srv_seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, nid(a.id, i), str(a.date), str(a.party), str(a.type), str(a.doc), num(a.amt), str(a.note), now, seqVal))
   )
   const exps = Array.isArray(D.exps) ? D.exps : []
-  exps.forEach((x, i) => st.push(env.DB.prepare('INSERT INTO exps (workspace_id, id, date, category, amount) VALUES (?, ?, ?, ?, ?)').bind(id, nid(x.id, i), str(x.date), str(x.cat), num(x.amt))))
+  exps.forEach((x, i) => st.push(env.DB.prepare('INSERT INTO exps (workspace_id, id, date, category, amount, updated_at, srv_seq) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, nid(x.id, i), str(x.date), str(x.cat), num(x.amt)), now, seqVal))
 
-  st.push(env.DB.prepare('UPDATE workspaces SET rev = rev + 1, updated_at = ? WHERE id = ? AND rev = ?').bind(now, id, baseRev))
+  st.push(env.DB.prepare('UPDATE workspaces SET rev = rev + 1, seq = ?, updated_at = ? WHERE id = ? AND rev = ?').bind(seqVal, now, id, baseRev))
   return st
 }
 
@@ -166,12 +170,37 @@ export default {
 
     if (request.headers.get('x-app-key') !== env.APP_KEY) return json({ error: 'unauthorized' }, 401)
 
-    const m = url.pathname.match(/^\/api\/(workspace|summary)\/([A-Za-z0-9_-]{1,64})$/)
+    const m = url.pathname.match(/^\/api\/(workspace|summary|sync)\/([A-Za-z0-9_-]{1,64})$/)
     if (!m) return json({ error: 'not_found' }, 404)
     const kind = m[1]
     const id = m[2]
 
     if (kind === 'summary' && request.method === 'GET') return json(await summary(env, id))
+
+    // ---- مزامنة لكل صف ----
+    if (kind === 'sync') {
+      if (request.method === 'GET') {
+        const since = Number(url.searchParams.get('since')) || 0
+        const head = await env.DB.prepare('SELECT seq FROM workspaces WHERE id = ?').bind(id).first()
+        return json({ seq: head ? Number(head.seq) || 0 : 0, changes: await readSince(env, id, since) })
+      }
+      if (request.method === 'POST') {
+        let body
+        try {
+          body = await request.json()
+        } catch (e) {
+          return json({ error: 'bad_json' }, 400)
+        }
+        if (!body || !Array.isArray(body.changes)) return json({ error: 'bad_changes' }, 400)
+        const res = await applyChanges(env, id, body)
+        const changes = await readSince(env, id, Number(body.since) || 0)
+        try {
+          await env.CACHE.delete(kvKey(id))
+        } catch (e) {}
+        return json({ ...res, changes })
+      }
+      return json({ error: 'method_not_allowed' }, 405)
+    }
 
     if (request.method === 'GET') {
       // KV موزَّع عالميًا وقد يتأخر تحديثه ثوانٍ؛ نقارن rev مع D1 قبل تقديم الكاش
@@ -195,7 +224,7 @@ export default {
       const baseRev = Number(body.rev) || 0
       const now = new Date().toISOString()
 
-      const current = await env.DB.prepare('SELECT rev FROM workspaces WHERE id = ?').bind(id).first()
+      const current = await env.DB.prepare('SELECT rev, seq FROM workspaces WHERE id = ?').bind(id).first()
       if (current && current.rev !== baseRev) {
         const server = await readDoc(env, id)
         await env.CACHE.put(kvKey(id), JSON.stringify(server), { expirationTtl: TTL })
@@ -203,7 +232,7 @@ export default {
       }
 
       try {
-        await env.DB.batch(writeStatements(env, id, body.doc, now, baseRev))
+        await env.DB.batch(writeStatements(env, id, body.doc, now, baseRev, (Number(current && current.seq) || 0) + 1))
       } catch (e) {
         return json({ error: 'write_failed', detail: String(e && e.message ? e.message : e) }, 500)
       }
