@@ -10,6 +10,15 @@ const WS = 'main'
 const LISTS = { custs: 'customers', items: 'items', prices: 'prices', lines: 'lines', pays: 'pays', adjs: 'adjs', exps: 'exps' }
 const BACK = Object.fromEntries(Object.entries(LISTS).map(([a, b]) => [b, a]))
 
+// مهلة للطلبات: شبكة مقطوعة أو بطيئة جدًا ما تسيبش المؤشر عالق على «جارٍ المزامنة»
+const tf = (ms) => {
+  try {
+    return { signal: AbortSignal.timeout(ms) }
+  } catch (e) {
+    return {}
+  }
+}
+
 const key = (t, id) => t + ':' + id
 const now = () => new Date().toISOString()
 
@@ -136,6 +145,7 @@ export async function flushOutbox(force) {
         since: cursor,
         changes: due.map((c) => ({ table: c.table, id: c.id, op: c.op, updatedAt: c.updatedAt, data: c.data })),
       }),
+      ...tf(10000),
     })
     if (!r.ok) throw new Error('http ' + r.status)
     res = await r.json()
@@ -206,7 +216,7 @@ export async function pullAll(progress) {
   let total = 0
   let cursor = (await metaGet('cursor'))?.v || 0
   for (let page = 0; page < 200; page++) {
-    const r = await fetch(BASE + '/api/sync/' + WS + '?since=' + cursor, { headers: { 'x-app-key': APP_KEY }, cache: 'no-store' })
+    const r = await fetch(BASE + '/api/sync/' + WS + '?since=' + cursor, { headers: { 'x-app-key': APP_KEY }, cache: 'no-store', ...tf(10000) })
     if (!r.ok) throw new Error('http ' + r.status)
     const j = await r.json()
     const changes = j.changes || []
