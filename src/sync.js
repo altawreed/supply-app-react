@@ -235,17 +235,27 @@ export async function pullAll(progress) {
 }
 
 /* ---------- مزامنة كاملة: ادفع الأول وبعدين اسحب ---------- */
+// لو المزامنة شغالة ووصل طلب جديد (المستخدم ضاف/حذف)، بنسجّله ونعمل جولة تانية
+// فورًا بعد ما الحالية تخلص — بدل ما التغيير يستنى الـ30 ثانية.
+let again = false
+
 export async function syncNow() {
-  if (state.busy) return
-  emit({ busy: true })
-  try {
-    await flushOutbox(true)
-    await pullAll()
-    emit({ busy: false, online: true, error: '', lastAt: new Date().toTimeString().slice(0, 5) })
-  } catch (e) {
-    emit({ busy: false, online: false, error: 'شبكة' })
+  if (state.busy) {
+    again = true
+    return
   }
-  await refreshPending()
+  do {
+    again = false
+    emit({ busy: true })
+    try {
+      await flushOutbox(true)
+      await pullAll()
+      emit({ busy: false, online: true, error: '', lastAt: new Date().toTimeString().slice(0, 5) })
+    } catch (e) {
+      emit({ busy: false, online: false, error: 'شبكة' })
+    }
+    await refreshPending()
+  } while (again)
 }
 
 /* ---------- أول تشغيل على جهاز جديد: تنزيل مُصفَّح مع تقدم ---------- */

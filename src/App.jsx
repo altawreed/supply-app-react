@@ -64,7 +64,7 @@ export default function App() {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       if (navigator.onLine !== false) syncNow()
-    }, 1200)
+    }, 400)
   }
 
   // كل كتابة: تحديث الواجهة فورًا + حفظ محلي في نفس المعاملة + دفع للسحابة بعد شوية
