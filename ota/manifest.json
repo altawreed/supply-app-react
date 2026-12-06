@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0-ui.1",
-  "url": "https://supply-ota.pages.dev/supply-1.0.0-ui.1.zip",
-  "checksum": "ea49e53faa2932476beabb94fe33b4c0b6a144246fc6b5385a56d9fff2dc9f4b",
-  "size": 207808,
-  "builtAt": "2026-12-06T00:19:54.383Z"
+  "version": "1.0.0-ui.2",
+  "url": "https://supply-ota.pages.dev/supply-1.0.0-ui.2.zip",
+  "checksum": "511b8344ef9a7441c15defe0399822988d6b2805046cb3889408d241ebe0bda0",
+  "size": 209298,
+  "builtAt": "2026-12-06T00:24:58.000Z"
 }
