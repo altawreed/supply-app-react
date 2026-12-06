@@ -88,7 +88,31 @@ export async function buildWorkbook(D, XLSX) {
   return wb
 }
 
-function saveBlob(name, blob) {
+// ترميز base64 على دفعات: String.fromCharCode.apply على المصفوفة كاملة بيرمي RangeError في الملفات الكبيرة
+function toBase64(buffer) {
+  const bytes = new Uint8Array(buffer)
+  const chunk = 0x8000
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk))
+  return btoa(binary)
+}
+
+// داخل تطبيق الأندرويد: بنسلّم البايتات للجسر مباشرة والـreturn هو التأكيد إن الملف اتكتب بالكامل.
+// في المتصفح: blob URL + <a download> (نفس المسار اللي بيمسكه جسر الأندرويد لو موجود).
+async function saveBlob(name, mime, blob) {
+  const bridge = typeof window !== 'undefined' ? window.AndroidDownload : null
+  if (bridge && typeof bridge.saveBase64 === 'function') {
+    const type = mime || blob.type || 'application/octet-stream'
+    let ok = false
+    try {
+      const buf = await blob.arrayBuffer()
+      ok = bridge.saveBase64(name, type, toBase64(buf)) === true
+    } catch (e) {
+      ok = false
+    }
+    if (!ok && typeof bridge.notify === 'function') bridge.notify('تعذّر حفظ الملف')
+    return ok
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -96,10 +120,14 @@ function saveBlob(name, blob) {
   a.rel = 'noopener'
   document.body.appendChild(a)
   a.click()
+  // المتصفح بيمسك الملف عند الكليك؛ بنسيب الرابط 10 ثواني قبل التنضيف
   setTimeout(() => {
-    URL.revokeObjectURL(url)
+    try {
+      URL.revokeObjectURL(url)
+    } catch (e) {}
     a.remove()
-  }, 1500)
+  }, 10000)
+  return true
 }
 
 // الملفات باسم لاتيني حتى لا يغيّره متصفح الأندرويد
@@ -109,23 +137,26 @@ export async function downloadExcel(D) {
   const XLSX = await import('xlsx')
   const wb = await buildWorkbook(D, XLSX)
   const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
-  saveBlob(fileName('xlsx'), new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
-  return fileName('xlsx')
+  const name = fileName('xlsx')
+  await saveBlob(name, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  return name
 }
 
-export function downloadJson(D) {
+export async function downloadJson(D) {
   const out = new Blob([JSON.stringify(D, null, 2)], { type: 'application/json;charset=utf-8' })
-  saveBlob(fileName('json'), out)
-  return fileName('json')
+  const name = fileName('json')
+  await saveBlob(name, 'application/json;charset=utf-8', out)
+  return name
 }
 
-export function downloadCsv(D, C) {
+export async function downloadCsv(D, C) {
   const rows = sheetFor(D, C, 'lines')
   const csv = rows
     .map((r) => r.map((c) => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(','))
     .join('\r\n')
-  saveBlob(fileName('csv'), new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
-  return fileName('csv')
+  const name = fileName('csv')
+  await saveBlob(name, 'text/csv;charset=utf-8', new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
+  return name
 }
 
 export { SHEETS, sheetFor, fm }
