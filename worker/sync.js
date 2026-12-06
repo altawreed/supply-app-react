@@ -4,7 +4,7 @@
 export const TABLES = {
   settings: { pk: 'workspace_id', single: true, cols: ['factory_name', 'factory_days', 'factory_open', 'opening_cash'] },
   customers: { pk: 'id', cols: ['name', 'days', 'opening'] },
-  items: { pk: 'id', cols: ['name', 'ppc'] },
+  items: { pk: 'id', cols: ['name', 'ppc', 'opening'] },
   prices: { pk: 'id', cols: ['party', 'item', 'date', 'price'] },
   lines: { pk: 'id', cols: ['date', 'doc', 'customer', 'item', 'unit', 'qty'] },
   pays: { pk: 'id', cols: ['date', 'party', 'amount', 'ref'] },
@@ -24,7 +24,7 @@ export function rowToCols(table, d) {
     case 'customers':
       return { name: str(r.name), days: Math.trunc(num(r.days)), opening: num(r.open) }
     case 'items':
-      return { name: str(r.name), ppc: num(r.ppc) }
+      return { name: str(r.name), ppc: num(r.ppc), opening: num(r.open) }
     case 'prices':
       return { party: str(r.party), item: str(r.item), date: str(r.date), price: num(r.price) }
     case 'lines':
@@ -47,7 +47,7 @@ export function colsToRow(table, c) {
     case 'customers':
       return { id: c.id, name: c.name, days: c.days, open: num(c.opening) }
     case 'items':
-      return { id: c.id, name: c.name, ppc: num(c.ppc) }
+      return { id: c.id, name: c.name, ppc: num(c.ppc), open: num(c.opening) }
     case 'prices':
       return { id: c.id, party: c.party, item: c.item, date: c.date, price: num(c.price) }
     case 'lines':

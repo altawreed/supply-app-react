@@ -75,7 +75,38 @@ export function calc(D, t = today()) {
     }
   })
 
-  return { L, I, fBal, cs }
+  // المخزون لكل صنف: افتتاحي + وارد (توريد من المصنع) − صادر (توريد للعملاء)، بالكرتونة
+  // الوارد = الرصيد الافتتاحي للصنف (التوريد من المصنع لسه مش مسجّل كحركة)، الصادر = توريد للعملاء
+  const ST = D.items.map((it) => {
+    const rows = L.filter((l) => l.item == it.name)
+    const outC = rows.reduce((a, l) => a + l.ct, 0)
+    const openC = N(it.open)
+    return { item: it, openC, inC: openC, outC, avail: openC - outC, ppc: N(it.ppc) }
+  })
+
+  return { L, I, fBal, cs, ST }
+}
+
+// أرقام فترة واحدة: مبيعات، مشتريات، مصروفات، صافي الربح، الهامش
+export function periodStats(D, C, per, t = today()) {
+  const [f, e] = range(per, t)
+  const inP = (d) => d >= f && d <= e
+  const sales = sum(C.L.filter((l) => inP(l.date)), 'sale')
+  const purchases = sum(C.L.filter((l) => inP(l.date)), 'cost')
+  const ca = sum(D.adjs.filter((a) => inP(a.date) && a.party != 'F'), 'amt')
+  const fa = sum(D.adjs.filter((a) => inP(a.date) && a.party == 'F'), 'amt')
+  const gross = sales - ca - (purchases - fa)
+  const expenses = sum(D.exps.filter((x) => inP(x.date)), 'amt')
+  const net = gross - expenses
+  return { per, from: f, to: e, sales, purchases, expenses, gross, net, margin: sales ? (net / sales) * 100 : 0 }
+}
+
+// أرصدة الأطراف بالاسم — بتظهر جنب الاسم في القوائم
+export function balances(D, C) {
+  const b = {}
+  b[D.f.name] = C.fBal
+  for (const x of C.cs) b[x.c.name] = x.bal
+  return b
 }
 
 export const PERIODS = ['اليوم', 'الأسبوع', 'الشهر', 'السنة', 'الكل']

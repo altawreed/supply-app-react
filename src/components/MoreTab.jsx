@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
-import { SlidersHorizontal, ReceiptText, Package, Tags, Settings, DatabaseBackup, FileSpreadsheet, Eye, Copy, RotateCcw } from 'lucide-react'
+import { SlidersHorizontal, ReceiptText, Package, Tags, Settings, DatabaseBackup, FileSpreadsheet, Eye, Copy, RotateCcw, TrendingUp } from 'lucide-react'
+import { periodStats, PERIODS } from '../calc.js'
 import EntryForm from './EntryForm.jsx'
 import EntryList from './EntryList.jsx'
 import Segmented from './Segmented.jsx'
-import { N } from '../data.js'
+import { N, fm } from '../data.js'
 
 const T = [
   ['adjs', 'تسويات', SlidersHorizontal],
   ['exps', 'مصروفات', ReceiptText],
   ['items', 'أصناف', Package],
   ['prices', 'أسعار', Tags],
+  ['stock', 'المخزون', Package],
+  ['rep', 'تقرير أرباح', TrendingUp],
   ['set', 'إعدادات', Settings],
   ['bak', 'نسخة احتياطية', DatabaseBackup],
 ]
@@ -21,7 +24,7 @@ const SETTINGS = [
   ['r', 'cash', 'رصيد المحفظة الافتتاحي', 'number'],
 ]
 
-export default function MoreTab({ D, C, sub, setSub, submit, pend, del, bak, setBak, setField, restore, epoch, exportExcel, exportJson, busy }) {
+export default function MoreTab({ D, C, sub, setSub, submit, pend, del, onEdit, editing, onCancel, bak, setBak, setField, restore, epoch, exportExcel, exportJson, busy }) {
   const ta = useRef(null)
   const [msg, setMsg] = useState('')
 
@@ -72,11 +75,79 @@ export default function MoreTab({ D, C, sub, setSub, submit, pend, del, bak, set
         <div className="err">{msg}</div>
       </div>
     )
-  else
+  else if (sub == 'rep') {
+    const rows = PERIODS.map((p) => periodStats(D, C, p))
+    body = (
+      <div className="card">
+        <b>تقرير أرباح بالفترة</b>
+        <table className="tbl">
+          <thead>
+            <tr>
+              <th>الفترة</th>
+              <th>مبيعات</th>
+              <th>مشتريات</th>
+              <th>مصروفات</th>
+              <th>صافي الربح</th>
+              <th>الهامش</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.per}>
+                <td>{r.per}</td>
+                <td className="num">{fm(r.sales)}</td>
+                <td className="num">{fm(r.purchases)}</td>
+                <td className="num">{fm(r.expenses)}</td>
+                <td className="num">
+                  <b className={r.net >= 0 ? 'g' : 'r'}>{fm(r.net)}</b>
+                </td>
+                <td className="num">{r.sales ? r.margin.toFixed(1) + '%' : '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="m">المبيعات من أسعار العملاء، المشتريات من أسعار المصنع، والمصروفات المسجلة في نفس الفترة.</p>
+      </div>
+    )
+  } else if (sub == 'stock') {
+    const st = C.ST || []
+    body = (
+      <div className="card">
+        <b>المخزون لكل صنف (بالكرتونة)</b>
+        {st.length ? (
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>الصنف</th>
+                <th>افتتاحي</th>
+                <th>صادر</th>
+                <th>المتاح</th>
+              </tr>
+            </thead>
+            <tbody>
+              {st.map((x) => (
+                <tr key={x.item.name}>
+                  <td>{x.item.name}</td>
+                  <td className="num">{fm(x.openC)}</td>
+                  <td className="num">{fm(x.outC)}</td>
+                  <td className="num">
+                    <b>{fm(x.avail)}</b>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="m">لا أصناف بعد</p>
+        )}
+        <p className="m">المتاح = الافتتاحي − الصادر (توريد للعملاء)، والكرتونة بتتحول تلقائيًا: العلبة = 1 ÷ عدد العلب في الكرتونة.</p>
+      </div>
+    )
+  } else
     body = (
       <>
-        <EntryForm D={D} kind={sub} submit={submit} />
-        <EntryList D={D} C={C} kind={sub} pend={pend} del={del} />
+        <EntryForm D={D} kind={sub} submit={submit} editing={editing} onCancel={onCancel} />
+        <EntryList D={D} C={C} kind={sub} pend={pend} del={del} onEdit={onEdit} />
       </>
     )
 

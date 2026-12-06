@@ -1,9 +1,19 @@
 // Field definitions for every entry form, plus the validation used when saving.
 import { DISC } from './data.js'
+import { calc, balances } from './calc.js'
+import { fm } from './data.js'
 
 export function forms(D) {
-  const party = () => [['F', D.f.name]].concat(D.custs.map((c) => [c.name, c.name]))
-  const custs = () => D.custs.map((c) => [c.name, c.name])
+  // رصيد كل طرف جنب اسمه في القوائم، عشان يبان وهو بيختار
+  let B = null
+  try {
+    B = balances(D, calc(D))
+  } catch (e) {
+    B = null
+  }
+  const withBal = (name) => (B && B[name] != null ? name + ' · ' + fm(B[name]) : name)
+  const party = () => [['F', withBal(D.f.name)]].concat(D.custs.map((c) => [c.name, withBal(c.name)]))
+  const custs = () => D.custs.map((c) => [c.name, withBal(c.name)])
   const items = () => D.items.map((i) => [i.name, i.name])
 
   return {
@@ -77,7 +87,9 @@ export function forms(D) {
       f: [
         ['name', 'اسم الصنف', 'text'],
         ['ppc', 'عدد العلب في الكرتونة', 'number'],
+        ['open', 'رصيد افتتاحي (كرتونة)', 'number'],
       ],
+      opt: ['open'],
       chk: (r) => (D.items.some((c) => c.name == r.name) ? 'الاسم موجود' : ''),
     },
     prices: {
@@ -93,7 +105,7 @@ export function forms(D) {
 }
 
 // Returns { row } on success or { error } with the message the form shows.
-export function buildRow(D, kind, raw) {
+export function buildRow(D, kind, raw, editingId) {
   const e = forms(D)[kind]
   const r = {}
   for (const [id, lb, ty] of e.f) {
@@ -102,7 +114,14 @@ export function buildRow(D, kind, raw) {
     if (ty == 'number' && v && isNaN(+v)) return { error: 'رقم غير صحيح: ' + lb }
     r[id] = ty == 'number' ? +v : v
   }
-  const m = e.chk && e.chk(r)
-  if (m) return { error: m }
+  if (e.chk) {
+    // عند التعديل: نفس الاسم مسموح للصف نفسه
+    const dup = Object.keys(D).some(() => false)
+    const clash =
+      (kind == 'custs' && D.custs.some((c) => c.name == r.name && String(c.id) != String(editingId == null ? '' : editingId))) ||
+      (kind == 'items' && D.items.some((c) => c.name == r.name && String(c.id) != String(editingId == null ? '' : editingId)))
+    const m = clash ? e.chk(r) : ''
+    if (m) return { error: m }
+  }
   return { row: Object.assign({ id: Date.now() }, r) }
 }

@@ -61,7 +61,7 @@ function RowText({ D, C, kind, r }) {
   return null
 }
 
-export default function EntryList({ D, C, kind, pend, del }) {
+export default function EntryList({ D, C, kind, pend, del, onEdit }) {
   const e = forms(D)[kind]
   const a = D[kind].slice().reverse().slice(0, 40)
   return (
@@ -74,9 +74,16 @@ export default function EntryList({ D, C, kind, pend, del }) {
               <span>
                 <RowText D={D} C={C} kind={kind} r={r} />
               </span>
-              <button className="d" onClick={() => del(kind, r.id)}>
-                {pend == key ? 'تأكيد الحذف؟' : 'حذف'}
-              </button>
+              <span className="acts">
+                {onEdit ? (
+                  <button className="e" onClick={() => onEdit(kind, r)}>
+                    تعديل
+                  </button>
+                ) : null}
+                <button className="d" onClick={() => del(kind, r.id)}>
+                  {pend == key ? 'تأكيد الحذف؟' : 'حذف'}
+                </button>
+              </span>
             </div>
           )
         })

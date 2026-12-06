@@ -54,6 +54,7 @@ export default function App() {
   const [bak, setBak] = useState('')
   const [epoch, setEpoch] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [edit, setEdit] = useState(null)
 
   const latest = useRef({ D })
   latest.current = { D }
@@ -135,13 +136,53 @@ export default function App() {
     }
   }, [])
 
-  const submit = (kind, vals) => {
-    const res = buildRow(D, kind, vals)
+  // تعديل اسم عميل/صنف لازم يمشي على كل الصفوف المرتبطة بيه (فواتير، دفعات، أسعار، تسويات)
+  const renameParty = (doc, from, to) => {
+    if (!from || from == to) return doc
+    return {
+      ...doc,
+      lines: doc.lines.map((r) => (r.cust == from ? { ...r, cust: to } : r)),
+      pays: doc.pays.map((r) => (r.party == from ? { ...r, party: to } : r)),
+      prices: doc.prices.map((r) => (r.party == from ? { ...r, party: to } : r)),
+      adjs: doc.adjs.map((r) => (r.party == from ? { ...r, party: to } : r)),
+    }
+  }
+  const renameItem = (doc, from, to) => {
+    if (!from || from == to) return doc
+    return {
+      ...doc,
+      lines: doc.lines.map((r) => (r.item == from ? { ...r, item: to } : r)),
+      prices: doc.prices.map((r) => (r.item == from ? { ...r, item: to } : r)),
+    }
+  }
+
+  const submit = (kind, vals, id) => {
+    const res = buildRow(D, kind, vals, id)
     if (res.error) return res.error
+    if (id != null) {
+      const old = D[kind].find((r) => String(r.id) == String(id))
+      const row = { ...res.row, id: old ? old.id : id }
+      let next = { ...D, [kind]: D[kind].map((r) => (String(r.id) == String(id) ? row : r)) }
+      if (kind == 'custs' && old) next = renameParty(next, old.name, row.name)
+      if (kind == 'items' && old) next = renameItem(next, old.name, row.name)
+      commit(next)
+      setEdit(null)
+      setPend(null)
+      return null
+    }
     commit({ ...D, [kind]: [...D[kind], res.row] })
     setPend(null)
     return null
   }
+
+  const startEdit = (kind, row) => {
+    setEdit({ kind, row })
+    setPend(null)
+    setOp(null)
+    if (!['custs', 'items', 'lines', 'pays'].includes(kind)) setTab('more')
+    if (typeof window !== 'undefined') scrollTo(0, 0)
+  }
+  const cancelEdit = () => setEdit(null)
 
   const del = (kind, id) => {
     const key = kind + ':' + id
@@ -217,9 +258,47 @@ export default function App() {
 
   let body
   if (tab == 'home') body = <HomeTab D={D} C={C} per={per} setPer={setPer} />
-  else if (tab == 'lines') body = <LinesTab D={D} C={C} submit={submit} pend={pend} del={del} />
-  else if (tab == 'pays') body = <PaysTab D={D} C={C} submit={submit} pend={pend} del={del} />
-  else if (tab == 'cust') body = <CustomersTab D={D} C={C} op={op} setOp={setOp} submit={submit} pend={pend} del={del} />
+  else if (tab == 'lines')
+    body = (
+      <LinesTab
+        D={D}
+        C={C}
+        submit={submit}
+        pend={pend}
+        del={del}
+        onEdit={startEdit}
+        editing={edit && edit.kind == 'lines' ? edit.row : null}
+        onCancel={cancelEdit}
+      />
+    )
+  else if (tab == 'pays')
+    body = (
+      <PaysTab
+        D={D}
+        C={C}
+        submit={submit}
+        pend={pend}
+        del={del}
+        onEdit={startEdit}
+        editing={edit && edit.kind == 'pays' ? edit.row : null}
+        onCancel={cancelEdit}
+      />
+    )
+  else if (tab == 'cust')
+    body = (
+      <CustomersTab
+        D={D}
+        C={C}
+        op={op}
+        setOp={setOp}
+        submit={submit}
+        pend={pend}
+        del={del}
+        onEdit={startEdit}
+        editing={edit && edit.kind == 'custs' ? edit.row : null}
+        onCancel={cancelEdit}
+      />
+    )
   else
     body = (
       <MoreTab
@@ -238,6 +317,9 @@ export default function App() {
         exportExcel={exportExcel}
         exportJson={() => downloadJson(D)}
         busy={busy}
+        onEdit={startEdit}
+        editing={edit && ['items', 'prices', 'adjs', 'exps'].includes(edit.kind) ? edit.row : null}
+        onCancel={cancelEdit}
       />
     )
 

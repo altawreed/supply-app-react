@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS items (
   id           TEXT NOT NULL,
   name         TEXT NOT NULL,
   ppc          REAL NOT NULL DEFAULT 0,
+  opening      REAL NOT NULL DEFAULT 0,
   PRIMARY KEY (workspace_id, id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_items_name ON items(workspace_id, name);

@@ -16,6 +16,12 @@ button.d{background:transparent;color:var(--r);padding:8px 10px;min-height:40px;
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--b)}
 .row:last-child{border:0}
 .baldel{display:flex;align-items:center;gap:10px}
+.acts{display:flex;align-items:center;gap:4px}
+button.e{background:transparent;color:var(--p);padding:8px 8px;min-height:40px;min-width:44px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th,.tbl td{padding:6px 4px;border-bottom:1px solid var(--b);text-align:right;white-space:nowrap}
+.tbl th{color:var(--m);font-weight:normal}
+.tbl .num{font-variant-numeric:tabular-nums}
 .m{color:var(--m)}.r{color:var(--r)}.g{color:var(--g)}
 .err{color:var(--r);margin-top:6px}
 .seg{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:4px 0}.seg button{white-space:nowrap;min-width:0}.seg .on{background:var(--p);color:#fff}

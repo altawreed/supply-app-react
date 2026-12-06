@@ -14,23 +14,34 @@ function initVals(e) {
   return v
 }
 
-export default function EntryForm({ D, kind, submit }) {
+// قيم الصف اللي بنعدّله (المفاتيح اللي في الفورم بس)
+function fromRow(e, row) {
+  const v = initVals(e)
+  if (!row) return v
+  for (const [id, , ty] of e.f) {
+    if (row[id] == null) continue
+    v[id] = ty == 'number' ? String(row[id]) : row[id]
+  }
+  return v
+}
+
+export default function EntryForm({ D, kind, submit, editing, onCancel }) {
   const e = forms(D)[kind]
-  const [vals, setVals] = useState(() => initVals(e))
+  const [vals, setVals] = useState(() => fromRow(e, editing))
   const [err, setErr] = useState('')
 
   useEffect(() => {
-    setVals(initVals(forms(D)[kind]))
+    setVals(fromRow(forms(D)[kind], editing))
     setErr('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind])
+  }, [kind, editing && editing.id])
 
   const set = (id, v) => setVals((s) => ({ ...s, [id]: v }))
 
   const onAdd = () => {
-    const msg = submit(kind, vals)
+    const msg = submit(kind, vals, editing ? editing.id : null)
     if (msg) setErr(msg)
-    else {
+    else if (!editing) {
       setVals(initVals(forms(D)[kind]))
       setErr('')
     }
@@ -38,7 +49,7 @@ export default function EntryForm({ D, kind, submit }) {
 
   return (
     <div className="card">
-      <b>{e.t}</b>
+      <b>{editing ? 'تعديل السجل' : e.t}</b>
       {e.f.map(([id, lb, ty, o]) => (
         <div key={id}>
           <label>{lb}</label>
@@ -62,8 +73,13 @@ export default function EntryForm({ D, kind, submit }) {
         </div>
       ))}
       <button className="p" onClick={onAdd}>
-        إضافة
+        {editing ? 'حفظ التعديل' : 'إضافة'}
       </button>
+      {editing ? (
+        <button onClick={onCancel} style={{ marginTop: 8 }}>
+          إلغاء التعديل
+        </button>
+      ) : null}
       <div className="err">{err}</div>
     </div>
   )

@@ -24,7 +24,7 @@ function InvRows({ inv, rk, dk, lk }) {
   )
 }
 
-export default function CustomersTab({ D, C, op, setOp, submit, pend, del }) {
+export default function CustomersTab({ D, C, op, setOp, submit, pend, del, onEdit, editing, onCancel }) {
   return (
     <>
       <h2>الأطراف</h2>
@@ -42,6 +42,17 @@ export default function CustomersTab({ D, C, op, setOp, submit, pend, del }) {
             <b>{x.c.name}</b>
             <span className="baldel">
               <b>{fm(x.bal)}</b>
+              {onEdit && x.c.id ? (
+                <button
+                  className="e"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onEdit('custs', x.c)
+                  }}
+                >
+                  تعديل
+                </button>
+              ) : null}
               {del && x.c.id ? (
                 <button
                   className="d"
@@ -78,7 +89,7 @@ export default function CustomersTab({ D, C, op, setOp, submit, pend, del }) {
           ) : null}
         </div>
       ))}
-      <EntryForm D={D} kind="custs" submit={submit} />
+      <EntryForm D={D} kind="custs" submit={submit} editing={editing} onCancel={onCancel} />
     </>
   )
 }
